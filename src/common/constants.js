@@ -90,5 +90,12 @@ export const meetingValidationSchema = Yup.object({
   roomId: Yup.string().required("Room ID is required"),
   meetingDate: Yup.date().required("Meeting date is required"),
   startTime: Yup.string().required("Start time is required"),
-  endTime: Yup.string().required("End time is required"),
+  endTime: Yup.string()
+    .required("End time is required")
+    .test("after-start", "End time must be after start time", function (value) {
+      const { startTime } = this.parent;
+      // 'HH:MM' times are zero-padded, so a lexicographic comparison is correct.
+      if (!startTime || !value) return true;
+      return value > startTime;
+    }),
 });
