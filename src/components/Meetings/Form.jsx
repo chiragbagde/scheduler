@@ -4,6 +4,7 @@ import { meetingValidationSchema } from "../../common/constants";
 import { CloseCircleOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import meetingsApi from "../../apis/meetings"
+import { toDateTime, findConflict } from "../../common/scheduling";
 import { useState } from "react";
 import Alert from "../AlertMessage";
 
@@ -23,20 +24,35 @@ const Form = () => {
   const [message, setMessage] = useState('');
 
   const handleSubmit = async (values) => {
-    // Do something with the form data, such as send it to an API endpoint
-    try{
-    await meetingsApi.create({
+    try {
+      const start = toDateTime(values.meetingDate, values.startTime);
+      const end = toDateTime(values.meetingDate, values.endTime);
+
+      // Best-effort double-booking check against the room's existing meetings.
+      // If the lookup fails we don't block creation — we just skip the check.
+      try {
+        const { data } = await meetingsApi.show_room({ roomId: values.roomId });
+        const existing = Array.isArray(data?.data) ? data.data : [];
+        const clash = findConflict({ start, end }, existing);
+        if (clash) {
+          setError(true);
+          setMessage("This room is already booked for an overlapping time slot.");
+          return;
+        }
+      } catch (lookupError) {
+        console.log("Conflict check skipped:", lookupError.message);
+      }
+
+      await meetingsApi.create({
         ...values,
         guestUsers: values.guestUsers.split(',').map((user) => user.trim()),
-    });
-    setSuccess(true);
-    setMessage('Meeting created successfully')
+      });
+      setSuccess(true);
+      setMessage('Meeting created successfully');
+    } catch (error) {
+      setError(true);
+      setMessage(error.message);
     }
-    catch(error){
-        setError(true);
-        setMessage(error.message);
-    }
-    console.log(values);
   };
 
   return (

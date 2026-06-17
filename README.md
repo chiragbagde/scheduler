@@ -21,4 +21,6 @@ Requires a local MongoDB instance. Start it with `sudo service mongod start` bef
 
 - Manage users, rooms, and meetings from a sidebar navigation
 - Schedule meetings by selecting a room, time slot, and attendees
+- Double-booking detection: a meeting that overlaps an existing booking for the same room is rejected
+- End-time-after-start-time validation on the meeting form
 - Full CRUD on all entities
